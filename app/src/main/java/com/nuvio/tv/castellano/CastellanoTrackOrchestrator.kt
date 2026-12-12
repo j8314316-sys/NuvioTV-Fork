@@ -22,8 +22,20 @@ class CastellanoTrackOrchestrator(
 
     private var appliedForCurrentTracks = false
 
+    init {
+        // El hook crea un orquestador por stream y nunca retira el
+        // anterior: sin esto se acumulan listeners peleando por la
+        // pista. Al crear uno nuevo, fuera el anterior de ese player.
+        synchronized(registro) {
+            registro.put(player, this)?.let { anterior ->
+                if (anterior !== this) player.removeListener(anterior)
+            }
+        }
+    }
+
     override fun onTracksChanged(tracks: Tracks) {
         val mode = modeProvider()
+        if (mode == CastellanoMode.DESACTIVADO) return
         if (mode == CastellanoMode.VOSE) {
             if (!appliedForCurrentTracks) {
                 SubtitulosCastellano.aplicarSubtitulosForzados(player, tracks, audioEsEspanol = false)
@@ -118,5 +130,10 @@ class CastellanoTrackOrchestrator(
 
     companion object {
         private const val TAG = "CastellanoOrchestrator"
+    }
+
+    companion object {
+        private val registro =
+            java.util.WeakHashMap<Player, CastellanoTrackOrchestrator>()
     }
 }

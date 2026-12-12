@@ -139,7 +139,7 @@ object SelectorBalooTV {
         contentType: String? = null,
         veredictos: Map<String, VeredictoContenedor> = emptyMap()
     ): List<Stream> {
-        if (streams.isEmpty()) return streams
+        if (streams.isEmpty() || mode == CastellanoMode.DESACTIVADO) return streams
 
         val evaluados = streams.map { stream ->
             val clasificacion = ClasificadorIdioma.clasificar(stream, contentType)
@@ -198,6 +198,7 @@ object SelectorBalooTV {
             CastellanoMode.PREFERIR_CASTELLANO,
             CastellanoMode.VOSE ->
                 !clasificacion.descartadoPorLatino
+            CastellanoMode.DESACTIVADO -> true
         }
     }
 

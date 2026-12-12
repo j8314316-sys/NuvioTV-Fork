@@ -3099,7 +3099,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 }
                 currentExoPlayerListener = exoPlayerListenerForStream
                 addListener(exoPlayerListenerForStream)
-                addListener(com.nuvio.tv.castellano.CastellanoTrackOrchestrator(this) { com.nuvio.tv.castellano.CastellanoMode.PREFERIR_CASTELLANO }) // [CASTELLANO-HOOK]
+                addListener(com.nuvio.tv.castellano.CastellanoTrackOrchestrator(this) { com.nuvio.tv.castellano.CastellanoModeActual.modo }) // [CASTELLANO-HOOK]
 
                 currentExoAnalyticsListener?.let { staleListener -> removeAnalyticsListener(staleListener) }
                 currentExoAnalyticsListener = null

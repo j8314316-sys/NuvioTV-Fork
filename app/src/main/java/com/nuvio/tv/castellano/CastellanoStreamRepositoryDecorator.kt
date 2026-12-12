@@ -116,6 +116,7 @@ class CastellanoStreamRepositoryDecorator @Inject constructor(
     ): List<AddonStreams>? {
         val cached = delegate.getCachedStreamsFromAllAddons(type, videoId, season, episode) ?: return null
         val mode = playerSettingsDataStore.playerSettings.first().castellanoMode
+        CastellanoModeActual.modo = mode
         val veredictos = cacheVeredictos.obtenerTodos(cached.flatMap { it.streams })
         return SelectorBalooTV.filtrarYOrdenarAddonStreams(cached, mode, type, veredictos)
     }
@@ -127,6 +128,7 @@ class CastellanoStreamRepositoryDecorator @Inject constructor(
     ): NetworkResult<List<Stream>> {
         val result = delegate.getStreamsFromAddon(addon, type, videoId)
         val mode = playerSettingsDataStore.playerSettings.first().castellanoMode
+        CastellanoModeActual.modo = mode
         return when (result) {
             is NetworkResult.Success -> NetworkResult.Success(
                 SelectorBalooTV.filtrarYOrdenarStreams(
@@ -148,7 +150,10 @@ class CastellanoStreamRepositoryDecorator @Inject constructor(
         combine(fuente, playerSettingsDataStore.playerSettings) { result, settings ->
             result to settings.castellanoMode
         }.collectLatest { (result, mode) ->
-            if (result !is NetworkResult.Success || mode == CastellanoMode.VOSE) {
+            CastellanoModeActual.modo = mode
+            if (result !is NetworkResult.Success || mode == CastellanoMode.VOSE ||
+                mode == CastellanoMode.DESACTIVADO
+            ) {
                 downstream.emit(transformResult(result, mode, contentType, emptyMap()))
                 return@collectLatest
             }

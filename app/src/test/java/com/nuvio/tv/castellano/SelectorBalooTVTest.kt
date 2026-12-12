@@ -195,6 +195,22 @@ class SelectorBalooTVTest {
         )
     }
 
+    @Test
+    fun `desactivado devuelve la lista tal cual`() {
+        val latino = stream("Pelicula Latino 1080p")
+        val ambiguo = stream("Pelicula Spanish 720p")
+
+        val ordenados = SelectorBalooTV.filtrarYOrdenarStreams(
+            listOf(latino, ambiguo),
+            CastellanoMode.DESACTIVADO,
+            veredictos = mapOf(
+                latino.stableKey() to VeredictoContenedor.SOLO_LATINO,
+            ),
+        )
+
+        assertEquals(listOf(latino, ambiguo), ordenados)
+    }
+
     private fun stream(nombre: String): Stream = Stream(
         name = nombre,
         title = null,
