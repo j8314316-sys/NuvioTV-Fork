@@ -38,31 +38,52 @@ class CastellanoTrackOrchestrator(
             if (trackGroup.type != C.TRACK_TYPE_AUDIO) continue
             for (i in 0 until trackGroup.length) {
                 val format = trackGroup.getTrackFormat(i)
-                if (AudioCastellano.esCodigoEspanol(format.language)) {
+                // Comentarios y audiodescripción no son audio principal.
+                if (AudioCastellano.esCodigoEspanol(format.language) &&
+                    !AudioCastellano.esComentarioODescriptiva(format)
+                ) {
                     spanishTracks.add(Triple(trackGroup, i, format))
                 }
             }
         }
 
-        if (spanishTracks.isEmpty()) return
-
-        // 1. Pista con marcador explícito de Castellano
-        var selected = spanishTracks.firstOrNull { (_, _, fmt) ->
-            AudioCastellano.esPistaCastellanoConfirmada(fmt)
+        if (spanishTracks.isEmpty()) {
+            // Si ya hay pistas de audio y ninguna es español principal,
+            // es un archivo VOSE de facto: subtítulos completos.
+            if (tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }) {
+                SubtitulosCastellano.aplicarSubtitulosForzados(
+                    player, tracks, audioEsEspanol = false,
+                )
+                appliedForCurrentTracks = true
+            }
+            return
         }
+
+        // Entre candidatas equivalentes, la de más canales.
+        fun elegir(candidatas: List<Triple<Tracks.Group, Int, androidx.media3.common.Format>>) =
+            candidatas.maxByOrNull { (_, _, fmt) -> fmt.channelCount }
+
+        // 1. Pista con marcador explícito de Castellano (incluye es-ES)
+        var selected = elegir(spanishTracks.filter { (_, _, fmt) ->
+            AudioCastellano.esPistaCastellanoConfirmada(fmt)
+        })
 
         // 2. Deducción Multi-Spanish: si hay >= 2 pistas spa/es y alguna es explícitamente latina,
         // la(s) no latina(s) se deducen como Castellano.
         if (selected == null && spanishTracks.size >= 2) {
             val hasExplicitLatino = spanishTracks.any { (_, _, fmt) -> AudioCastellano.esPistaLatina(fmt) }
             if (hasExplicitLatino) {
-                selected = spanishTracks.firstOrNull { (_, _, fmt) -> !AudioCastellano.esPistaLatina(fmt) }
+                selected = elegir(spanishTracks.filter { (_, _, fmt) ->
+                    !AudioCastellano.esPistaLatina(fmt)
+                })
             }
         }
 
-        // 3. Fallback: primera pista spa/es que no sea latina
+        // 3. Fallback: pista spa/es que no sea latina
         if (selected == null) {
-            selected = spanishTracks.firstOrNull { (_, _, fmt) -> AudioCastellano.esPistaCastellanoValida(fmt) }
+            selected = elegir(spanishTracks.filter { (_, _, fmt) ->
+                AudioCastellano.esPistaCastellanoValida(fmt)
+            })
         }
 
         if (selected != null) {
