@@ -335,7 +335,7 @@ internal fun playbackReportsSwitch(stored: Boolean?, reportsAvailable: Boolean):
  */
 data class PlayerSettings(
     val playerPreference: PlayerPreference = PlayerPreference.INTERNAL,
-    val castellanoMode: CastellanoMode = CastellanoMode.PREFERIR_CASTELLANO, // [CASTELLANO-HOOK]
+    val castellanoMode: CastellanoMode = CastellanoMode.SOLO_CASTELLANO, // [CASTELLANO-HOOK]
     val controlLayout: PlayerControlLayout? = null,
     val internalPlayerEngine: InternalPlayerEngine = InternalPlayerEngine.EXOPLAYER,
     val autoSwitchInternalPlayerOnError: Boolean = false,
@@ -1420,8 +1420,8 @@ class PlayerSettingsDataStore @Inject constructor(
                     runCatching { PlayerPreference.valueOf(it) }.getOrDefault(PlayerPreference.INTERNAL)
                 } ?: PlayerPreference.INTERNAL,
                 castellanoMode = prefs.typed(castellanoModeKey)?.let { // [CASTELLANO-HOOK]
-                    runCatching { CastellanoMode.valueOf(it) }.getOrDefault(CastellanoMode.PREFERIR_CASTELLANO) // [CASTELLANO-HOOK]
-                } ?: CastellanoMode.PREFERIR_CASTELLANO, // [CASTELLANO-HOOK]
+                    runCatching { CastellanoMode.valueOf(it) }.getOrDefault(CastellanoMode.SOLO_CASTELLANO) // [CASTELLANO-HOOK]
+                } ?: CastellanoMode.SOLO_CASTELLANO, // [CASTELLANO-HOOK]
                 internalPlayerEngine = prefs.typed(internalPlayerEngineKey)?.let {
                     runCatching { InternalPlayerEngine.valueOf(it) }.getOrDefault(InternalPlayerEngine.EXOPLAYER)
                 } ?: InternalPlayerEngine.EXOPLAYER,

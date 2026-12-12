@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
@@ -87,11 +88,13 @@ class CastellanoAcousticPipeline(
         }
     }
 
-    private fun evaluarMuestraAcustica(pcm16k: FloatArray) {
+    private suspend fun evaluarMuestraAcustica(pcm16k: FloatArray) {
         val result = dialectClassifier.classify(pcm16k)
         Log.d(TAG, "Resultado acústico: isLatino=${result.isLatino} conf=${result.confidence}")
         if (result.isLatino && result.confidence >= CONFIDENCE_THRESHOLD) {
-            conmutarOSaltar()
+            withContext(Dispatchers.Main) {
+                conmutarOSaltar()
+            }
         }
     }
 

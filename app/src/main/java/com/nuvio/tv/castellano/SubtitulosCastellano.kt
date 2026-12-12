@@ -24,7 +24,38 @@ object SubtitulosCastellano {
         return MARCADORES_FORZADOS.any { label.contains(it) }
     }
 
-    fun aplicarSubtitulosForzados(player: Player, tracks: Tracks) {
+    fun aplicarSubtitulosForzados(player: Player, tracks: Tracks, audioEsEspanol: Boolean = true) {
+        if (!audioEsEspanol) {
+            // Audio activo en inglés/japonés (VOSE): activar subtítulos completos en español (es-ES / spa)
+            var mejorGroup: Tracks.Group? = null
+            var mejorIndex = -1
+            for (trackGroup in tracks.groups) {
+                if (trackGroup.type != C.TRACK_TYPE_TEXT) continue
+                for (i in 0 until trackGroup.length) {
+                    val format = trackGroup.getTrackFormat(i)
+                    if (AudioCastellano.esCodigoEspanol(format.language) &&
+                        !AudioCastellano.esPistaLatina(format) &&
+                        !esSubtituloForzadoCastellano(format)
+                    ) {
+                        mejorGroup = trackGroup
+                        mejorIndex = i
+                        break
+                    }
+                }
+                if (mejorGroup != null) break
+            }
+            if (mejorGroup != null && mejorIndex >= 0) {
+                val override = TrackSelectionOverride(mejorGroup.mediaTrackGroup, mejorIndex)
+                player.trackSelectionParameters = player.trackSelectionParameters
+                    .buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .addOverride(override)
+                    .build()
+            }
+            return
+        }
+
         for (trackGroup in tracks.groups) {
             if (trackGroup.type != C.TRACK_TYPE_TEXT) continue
             for (i in 0 until trackGroup.length) {

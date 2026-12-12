@@ -3,6 +3,7 @@ package com.nuvio.tv.castellano
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
@@ -23,7 +24,14 @@ class CastellanoTrackOrchestrator(
 
     override fun onTracksChanged(tracks: Tracks) {
         val mode = modeProvider()
-        if (mode == CastellanoMode.VOSE || appliedForCurrentTracks) return
+        if (mode == CastellanoMode.VOSE) {
+            if (!appliedForCurrentTracks) {
+                SubtitulosCastellano.aplicarSubtitulosForzados(player, tracks, audioEsEspanol = false)
+                appliedForCurrentTracks = true
+            }
+            return
+        }
+        if (appliedForCurrentTracks) return
 
         val spanishTracks = mutableListOf<Triple<Tracks.Group, Int, androidx.media3.common.Format>>()
         for (trackGroup in tracks.groups) {
@@ -69,8 +77,16 @@ class CastellanoTrackOrchestrator(
                 .addOverride(override)
                 .build()
             appliedForCurrentTracks = true
-            SubtitulosCastellano.aplicarSubtitulosForzados(player, tracks)
+            SubtitulosCastellano.aplicarSubtitulosForzados(player, tracks, audioEsEspanol = true)
+        } else {
+            // Audio activo no es español (ej. inglés/japonés): activar subtítulos completos en español
+            SubtitulosCastellano.aplicarSubtitulosForzados(player, tracks, audioEsEspanol = false)
+            appliedForCurrentTracks = true
         }
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        appliedForCurrentTracks = false
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {

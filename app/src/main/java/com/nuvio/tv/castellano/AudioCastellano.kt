@@ -13,16 +13,23 @@ import androidx.media3.common.util.UnstableApi
 object AudioCastellano {
 
     private val CODIGOS_ESPANOL = setOf("spa", "es", "es-es")
+    private val CODIGOS_BCP47_LATINOS = setOf(
+        "es-419", "es-mx", "es-la", "es-ar", "es-cl", "es-co", "es-pe",
+        "es-ve", "es-ec", "es-uy", "es-py", "es-bo", "es-cr", "es-gt",
+        "es-hn", "es-ni", "es-pa", "es-sv", "es-do", "es-pr", "es-cu"
+    )
     private val MARCADORES_LATINOS = listOf("latino", "lat", "mexico", "es-419", "latam", "mx", "arg", "🇲🇽")
     private val MARCADORES_ESPANA = listOf("castellano", "spain", "es-es", "iberico", "castilian", "🇪🇸")
 
     fun esCodigoEspanol(language: String?): Boolean {
-        val norm = language?.trim()?.lowercase().orEmpty()
-        return norm in CODIGOS_ESPANOL || norm.startsWith("es-")
+        val norm = language?.trim()?.lowercase()?.replace('_', '-').orEmpty()
+        return norm in CODIGOS_ESPANOL || norm.startsWith("es-") || norm in CODIGOS_BCP47_LATINOS
     }
 
     fun esPistaLatina(format: Format): Boolean {
         if (!esCodigoEspanol(format.language)) return false
+        val langNorm = format.language?.trim()?.lowercase()?.replace('_', '-').orEmpty()
+        if (langNorm in CODIGOS_BCP47_LATINOS) return true
         val label = format.label?.lowercase().orEmpty()
         return MARCADORES_LATINOS.any { label.contains(it) }
     }
