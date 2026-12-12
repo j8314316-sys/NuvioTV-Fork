@@ -1,5 +1,6 @@
 package com.nuvio.tv.castellano
 
+import android.util.Log
 import com.nuvio.tv.castellano.ebml.FuenteRangos
 import com.nuvio.tv.castellano.ebml.MatroskaProbeParser
 import com.nuvio.tv.castellano.subtitulos.MuestreadorSubtitulos
@@ -135,7 +136,8 @@ class ProbingCastellano private constructor(
         val url = stream.getStreamUrl() ?: return ResultadoProbing.NO_CONCLUYENTE
         val host = url.toHttpUrlOrNull()?.host ?: return ResultadoProbing.NO_CONCLUYENTE
 
-        return try {
+        val inicioMs = System.currentTimeMillis()
+        val resultado = try {
             withTimeoutOrNull(timeoutMs + timeoutProxyMs) {
                 semaforoGlobal.withPermit {
                     semaforoDeHost(host).withPermit {
@@ -148,6 +150,20 @@ class ProbingCastellano private constructor(
         } catch (e: Exception) {
             ResultadoProbing.NO_CONCLUYENTE
         }
+        // Sin URL ni título: solo lo necesario para medir en
+        // dispositivo (adb logcat -s CastellanoProbing).
+        val proxy = resultado.resultadoProxy?.let {
+            "${it.tendencia} es=${it.puntosPeninsulares} lat=${it.puntosLatinos} " +
+                "lineas=${it.lineasAnalizadas}"
+        } ?: "sin-proxy"
+        Log.d(
+            TAG,
+            "veredicto=${resultado.veredicto} peticiones=${resultado.peticiones} " +
+                "bytes=${resultado.bytesDescargados} " +
+                "ms=${System.currentTimeMillis() - inicioMs} " +
+                "proxyCompletado=${resultado.proxyCompletado} proxy=$proxy",
+        )
+        return resultado
     }
 
     /**
@@ -230,6 +246,7 @@ class ProbingCastellano private constructor(
 
     companion object {
         const val MAX_CANDIDATOS = 3
+        private const val TAG = "CastellanoProbing"
         private const val TIMEOUT_MS = 4_000L
         private const val TIMEOUT_PROXY_MS = 3_000L
         private const val MAX_PETICIONES = 4

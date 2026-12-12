@@ -1,5 +1,6 @@
 package com.nuvio.tv.castellano
 
+import android.util.Log
 import com.nuvio.tv.core.network.NetworkResult
 import com.nuvio.tv.data.local.PlayerSettingsDataStore
 import com.nuvio.tv.data.repository.StreamRepositoryImpl
@@ -165,6 +166,12 @@ class CastellanoStreamRepositoryDecorator @Inject constructor(
             downstream.emit(inicial)
 
             val candidatos = seleccionarCandidatos(inicial, contentType, veredictosCache)
+            // Solo conteos, sin títulos ni URLs (adb logcat -s CastellanoProbing).
+            Log.d(
+                TAG,
+                "modo=$mode streams=${todos.size} veredictosCache=${veredictosCache.size} " +
+                    "candidatosProbing=${candidatos.size}",
+            )
             if (candidatos.isEmpty()) return@collectLatest
 
             val claves = candidatos.mapNotNull { IdentidadArchivo.clavePara(it) }
@@ -183,7 +190,14 @@ class CastellanoStreamRepositoryDecorator @Inject constructor(
                 val reordenado = transformResult(result, mode, contentType, nuevosVeredictos)
                 val dentroDeVentana =
                     System.currentTimeMillis() - emitidaEnMs <= VENTANA_REEMISION_MS
-                if (dentroDeVentana && primeraClave(inicial) != primeraClave(reordenado)) {
+                val cambiaTop1 = primeraClave(inicial) != primeraClave(reordenado)
+                Log.d(
+                    TAG,
+                    "veredictosNuevos=${nuevosVeredictos.size - veredictosCache.size} " +
+                        "dentroDeVentana=$dentroDeVentana cambiaTop1=$cambiaTop1 " +
+                        "reemite=${dentroDeVentana && cambiaTop1}",
+                )
+                if (dentroDeVentana && cambiaTop1) {
                     downstream.emit(reordenado)
                 }
             } finally {
@@ -248,6 +262,7 @@ class CastellanoStreamRepositoryDecorator @Inject constructor(
     }
 
     companion object {
+        private const val TAG = "CastellanoProbing"
         // Fase 1 (4 s) + proxy de subtítulos (3 s) + margen: si el
         // Top-1 cambia dentro de esta ventana, se re-emite la lista.
         private const val VENTANA_REEMISION_MS = 10_000L
