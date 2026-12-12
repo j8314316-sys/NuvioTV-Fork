@@ -130,9 +130,6 @@ class CastellanoTrackOrchestrator(
 
     companion object {
         private const val TAG = "CastellanoOrchestrator"
-    }
-
-    companion object {
         private val registro =
             java.util.WeakHashMap<Player, CastellanoTrackOrchestrator>()
     }

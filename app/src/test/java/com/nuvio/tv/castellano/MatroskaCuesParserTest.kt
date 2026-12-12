@@ -26,7 +26,7 @@ class MatroskaCuesParserTest {
         assertTrue(inspeccion.seekEntries.containsKey(MatroskaCuesParser.ID_CUES))
 
         val subtituloAss = inspeccion.inventario.pistas.first { it.numero == 6 }
-        assertEquals("S_TEXT/ASS", subtituloAss.codec)
+        assertEquals("S_TEXT/ASS", subtituloAss.codecId)
         assertTrue(subtituloAss.compresionZlib)
         val forzados = inspeccion.inventario.pistas.first { it.numero == 5 }
         assertFalse(forzados.compresionZlib)
